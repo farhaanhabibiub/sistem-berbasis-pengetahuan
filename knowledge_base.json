@@ -1,0 +1,149 @@
+{
+  "name": "KB Diagnosis Penyakit Jantung Koroner (PJK)",
+  "version": "1.1",
+  "author": "Sistem Pakar Hibrida — Fuzzy Tsukamoto + Forward Chaining + MYCIN-CF",
+  "description": "Knowledge base eksternal yang dipisahkan dari mesin inferensi. Tiap rule memiliki Certainty Factor (CF) sesuai konvensi MYCIN: nilai CF ∈ [-1, +1]. Rule berbentuk IF antecedent THEN consequent dengan CF.",
+  "cf_threshold": 0.2,
+  "operators_supported": ["lt", "lte", "gt", "gte", "eq", "neq", "between", "and", "or", "not"],
+  "rules": [
+    {
+      "id": "KB-R1",
+      "group": "klasifikasi_kategori",
+      "description": "Skor risiko sangat rendah → kategori RISIKO RENDAH",
+      "antecedent": {"op": "lt", "var": "risk", "val": 30},
+      "consequent": {"kategori": "RISIKO RENDAH", "kelas": 0},
+      "cf": 0.90,
+      "source": "Heuristik klinis: skor Tsukamoto < 30 mengindikasikan profil pasien sehat dengan kepastian tinggi"
+    },
+    {
+      "id": "KB-R2",
+      "group": "klasifikasi_kategori",
+      "description": "Skor risiko rendah-menengah → kategori RISIKO SEDANG-RENDAH",
+      "antecedent": {"op": "between", "var": "risk", "val": [30, 50]},
+      "consequent": {"kategori": "RISIKO SEDANG-RENDAH", "kelas": 0},
+      "cf": 0.75,
+      "source": "Heuristik klinis: skor 30-50 = profil sehat dengan beberapa faktor risiko ringan"
+    },
+    {
+      "id": "KB-R3",
+      "group": "klasifikasi_kategori",
+      "description": "Skor risiko tinggi-menengah → kategori RISIKO SEDANG-TINGGI",
+      "antecedent": {"op": "between", "var": "risk", "val": [50, 65]},
+      "consequent": {"kategori": "RISIKO SEDANG-TINGGI", "kelas": 1},
+      "cf": 0.75,
+      "source": "Heuristik klinis: skor 50-65 = indikasi awal PJK, perlu konfirmasi"
+    },
+    {
+      "id": "KB-R4",
+      "group": "klasifikasi_kategori",
+      "description": "Skor risiko tinggi → kategori RISIKO TINGGI",
+      "antecedent": {"op": "gte", "var": "risk", "val": 65},
+      "consequent": {"kategori": "RISIKO TINGGI", "kelas": 1},
+      "cf": 0.90,
+      "source": "Heuristik klinis: skor ≥ 65 = indikasi kuat PJK"
+    },
+
+    {
+      "id": "KB-S1",
+      "group": "evidensi_pendukung",
+      "description": "Penguat: skor sangat tinggi → evidensi tambahan kelas SAKIT (digabung CF dengan KB-R4)",
+      "antecedent": {"op": "gte", "var": "risk", "val": 70},
+      "consequent": {"kelas": 1},
+      "cf": 0.80,
+      "source": "Penelitian Tsukamoto pada dataset Cleveland: skor > 70 sangat jarang false-positive"
+    },
+    {
+      "id": "KB-S2",
+      "group": "evidensi_pendukung",
+      "description": "Penguat: skor sangat rendah → evidensi tambahan kelas SEHAT (digabung CF dengan KB-R1)",
+      "antecedent": {"op": "lt", "var": "risk", "val": 25},
+      "consequent": {"kelas": 0},
+      "cf": 0.80,
+      "source": "Penelitian Tsukamoto pada dataset Cleveland: skor < 25 sangat jarang false-negative"
+    },
+
+    {
+      "id": "KB-R5",
+      "group": "rekomendasi_tindakan",
+      "description": "Kategori RENDAH → tindakan pemeliharaan",
+      "antecedent": {"op": "eq", "var": "kategori", "val": "RISIKO RENDAH"},
+      "consequent": {"tindakan": "Pemeliharaan gaya hidup sehat. Cek rutin 1 tahun sekali."},
+      "cf": 0.95,
+      "source": "Pedoman PERKI 2017 untuk pasien risiko rendah"
+    },
+    {
+      "id": "KB-R6",
+      "group": "rekomendasi_tindakan",
+      "description": "Kategori SEDANG-RENDAH → diet + olahraga",
+      "antecedent": {"op": "eq", "var": "kategori", "val": "RISIKO SEDANG-RENDAH"},
+      "consequent": {"tindakan": "Diet rendah lemak + olahraga 150 menit/minggu. Cek rutin 6 bulan."},
+      "cf": 0.90,
+      "source": "Pedoman AHA/ACC 2019 — primary prevention"
+    },
+    {
+      "id": "KB-R7",
+      "group": "rekomendasi_tindakan",
+      "description": "Kategori SEDANG-TINGGI → konsultasi dokter umum",
+      "antecedent": {"op": "eq", "var": "kategori", "val": "RISIKO SEDANG-TINGGI"},
+      "consequent": {"tindakan": "Konsultasi dokter umum. EKG + lipid panel dalam 1 bulan."},
+      "cf": 0.90,
+      "source": "Pedoman PERKI 2017 — risiko menengah"
+    },
+    {
+      "id": "KB-R8",
+      "group": "rekomendasi_tindakan",
+      "description": "Kategori TINGGI → rujuk kardiologi",
+      "antecedent": {"op": "eq", "var": "kategori", "val": "RISIKO TINGGI"},
+      "consequent": {"tindakan": "RUJUK kardiologi. Ekokardiografi + treadmill test SEGERA."},
+      "cf": 0.95,
+      "source": "Pedoman AHA/ACC 2019 — high-risk patients"
+    },
+
+    {
+      "id": "KB-R9",
+      "group": "urgensi",
+      "description": "Skor sangat tinggi → urgensi EMERGENCY",
+      "antecedent": {"op": "gte", "var": "risk", "val": 80},
+      "consequent": {"urgensi": "EMERGENCY — pemeriksaan dalam 24 jam."},
+      "cf": 0.95,
+      "source": "Triase klinis: skor ≥ 80 = ancaman jiwa"
+    },
+    {
+      "id": "KB-R10",
+      "group": "urgensi",
+      "description": "Skor tinggi → urgensi URGENT",
+      "antecedent": {"op": "between", "var": "risk", "val": [65, 80]},
+      "consequent": {"urgensi": "URGENT — pemeriksaan dalam 1 minggu."},
+      "cf": 0.85,
+      "source": "Triase klinis: skor 65–80 = perlu intervensi cepat"
+    },
+    {
+      "id": "KB-R11",
+      "group": "urgensi",
+      "description": "Skor menengah → urgensi ROUTINE",
+      "antecedent": {"op": "between", "var": "risk", "val": [30, 65]},
+      "consequent": {"urgensi": "ROUTINE — pemeriksaan terjadwal."},
+      "cf": 0.80,
+      "source": "Triase klinis: skor 30–65 = pemeriksaan rutin terjadwal"
+    },
+    {
+      "id": "KB-R12",
+      "group": "urgensi",
+      "description": "Skor rendah → tidak ada urgensi",
+      "antecedent": {"op": "lt", "var": "risk", "val": 30},
+      "consequent": {"urgensi": "PREVENTIF — tidak ada urgensi medis."},
+      "cf": 0.90,
+      "source": "Triase klinis: skor < 30 = preventif saja"
+    },
+
+    {
+      "id": "KB-S3",
+      "group": "evidensi_pendukung",
+      "description": "Penguat: skor ≥ 75 → tambahkan EVIDENSI urgensi EMERGENCY (untuk overlap-test CF dgn KB-R9)",
+      "antecedent": {"op": "gte", "var": "risk", "val": 75},
+      "consequent": {"urgensi": "EMERGENCY — pemeriksaan dalam 24 jam."},
+      "cf": 0.70,
+      "source": "Pendapat second-opinion (jurnal Cleveland 2020): batas konservatif 75 untuk EMERGENCY"
+    }
+  ]
+}

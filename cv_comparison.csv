@@ -1,0 +1,4 @@
+Metode,acc_mean,acc_std,prec_mean,prec_std,rec_mean,rec_std,f1_mean,f1_std
+Fuzzy+FC (KB-driven),63.99,5.32,58.64,4.94,75.93,6.95,66.04,4.85
+Logistic Regression,72.71,3.72,72.09,3.43,66.35,7.35,68.97,5.24
+Decision Tree (depth=4),70.7,1.47,74.33,6.38,58.39,8.95,64.49,2.75
